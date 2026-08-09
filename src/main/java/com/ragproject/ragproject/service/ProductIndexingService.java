@@ -19,13 +19,39 @@ public class ProductIndexingService {
         this.vectorStoreRepository = vectorStoreRepository;
     }
 
-    public void index(ProductCreatedDto productCreatedDto){
+    public void index(ProductCreatedDto productCreatedDto) {
         Document document = Document.builder()
                 .id(productCreatedDto.productId().toString())
                 .text(toEmbeddableText(productCreatedDto))
                 .metadata(Map.of(
-                        VectorStoreRepository.METADATA_TYPE
-                )
+                        VectorStoreRepository.METADATA_TYPE, VectorStoreRepository.TYPE_PRODUCT,
+                        "productId", productCreatedDto.productId().toString(),
+                        "name", productCreatedDto.name(),
+                        "location", productCreatedDto.location(),
+                        "category", productCreatedDto.category(),
+                        "price", productCreatedDto.price(),
+                        "currency", productCreatedDto.currency()))
+                .build();
+
+        vectorStoreRepository.save(document);
+        log.info("[INDEXING] Indexed product '{}' ({}) into the vector store", productCreatedDto.name(), productCreatedDto.productId());
+    }
+
+    private String toEmbeddableText(ProductCreatedDto productCreatedDto) {
+        return """
+                %s in %s.
+                Category: %s.
+                %s
+                Tags: %s.
+                Price: %.2f %s.
+                """.formatted(
+                productCreatedDto.name(),
+                productCreatedDto.location(),
+                productCreatedDto.category(),
+                productCreatedDto.description(),
+                String.join(", ", productCreatedDto.tags()),
+                productCreatedDto.price(),
+                productCreatedDto.currency());
     }
 
 }
